@@ -80,14 +80,28 @@ func ExecutablePathJoin(subPath string) string {
 
 // WalkDir 获取指定目录及所有子目录下的所有文件，可以匹配后缀过滤。
 // 支持 Linux/macOS 软链接
-func WalkDir(dirPth, suffix string) (files []string, err error) {
+// excludes 为需要排除的文件或目录名称（仅按名称精确匹配），命中的目录不会被继续遍历
+func WalkDir(dirPth, suffix string, excludes ...string) (files []string, err error) {
 	files = make([]string, 0, 32)
 	suffix = strings.ToUpper(suffix) //忽略后缀匹配的大小写
+
+	excludeSet := make(map[string]struct{}, len(excludes))
+	for _, e := range excludes {
+		if e = strings.TrimSpace(e); e != "" {
+			excludeSet[e] = struct{}{}
+		}
+	}
 
 	var walkFunc fs.WalkDirFunc
 	walkFunc = func(filename string, fi fs.DirEntry, err error) error { //遍历目录
 		if err != nil {
 			return err
+		}
+		if _, ok := excludeSet[fi.Name()]; ok { // 排除命中的文件或目录
+			if fi.IsDir() {
+				return fs.SkipDir
+			}
+			return nil
 		}
 		if fi.IsDir() { // 忽略目录和空文件
 			return nil

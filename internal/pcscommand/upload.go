@@ -30,9 +30,10 @@ type (
 		MaxRetry        int
 		Load            int
 		NoRapidUpload   bool
-		NoSplitFile     bool   // 禁用分片上传
-		Policy          string // 同名文件处理策略
-		NoFilenameCheck bool   // 禁用文件名合法性检查
+		NoSplitFile     bool     // 禁用分片上传
+		Policy          string   // 同名文件处理策略
+		NoFilenameCheck bool     // 禁用文件名合法性检查
+		Excludes        []string // 排除的文件/目录名称, 命中的目录不会被递归进入
 	}
 )
 
@@ -124,7 +125,7 @@ func RunUpload(localPaths []string, savePath string, opt *UploadOptions) error {
 	LoadCount := 0
 
 	for k := range localPaths {
-		walkedFiles, err := pcsutil.WalkDir(localPaths[k], "")
+		walkedFiles, err := pcsutil.WalkDir(localPaths[k], "", opt.Excludes...)
 		if err != nil {
 			return fmt.Errorf("遍历本地路径 %s 错误: %w", localPaths[k], err)
 		}

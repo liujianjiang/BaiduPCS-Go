@@ -1201,6 +1201,9 @@ func main() {
 
 	4. 使用相对路径
 	BaiduPCS-Go upload 1.mp4 /视频
+
+	5. 上传整个目录, 排除版本库目录
+	BaiduPCS-Go upload C:/Users/Administrator/Desktop /视频 --exclude .svn
 `,
 			Category: "百度网盘",
 			Before:   reloadFn,
@@ -1217,6 +1220,7 @@ func main() {
 					Load:          c.Int("l"),
 					NoRapidUpload: c.Bool("norapid"),
 					Policy:        c.String("policy"),
+					Excludes:      parseExcludeFlag(c.StringSlice("exclude")),
 				})
 				if err != nil {
 					return cli.NewExitError(err.Error(), 1)
@@ -1244,6 +1248,10 @@ func main() {
 				cli.StringFlag{
 					Name:  "policy",
 					Usage: fmt.Sprintf("对同名文件的处理策略 (default: %s), %s, %s", baidupcs.SkipPolicy, baidupcs.OverWritePolicy, baidupcs.RsyncPolicy),
+				},
+				cli.StringSliceFlag{
+					Name:  "exclude",
+					Usage: "排除指定名称的文件或目录(不遍历被排除的目录), 可多次使用或用逗号分隔, 如 --exclude .svn --exclude .git",
 				},
 			},
 		},
@@ -2167,4 +2175,17 @@ func main() {
 	sort.Sort(cli.CommandsByName(app.Commands))
 
 	app.Run(os.Args)
+}
+
+// parseExcludeFlag 解析 --exclude 参数的值, 支持多次使用以及逗号分隔,
+// 如 --exclude .svn --exclude .git 或 --exclude .svn,.git
+func parseExcludeFlag(values []string) (excludes []string) {
+	for _, v := range values {
+		for _, e := range strings.Split(v, ",") {
+			if e = strings.TrimSpace(e); e != "" {
+				excludes = append(excludes, e)
+			}
+		}
+	}
+	return excludes
 }
